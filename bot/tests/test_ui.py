@@ -406,6 +406,8 @@ class _FakeMessage:
 
     async def edit_media(self, media, reply_markup=None, **kw):
         self.calls.append(("edit_media", getattr(media, "caption", None)))
+        # Telegram возвращает уже изменённое сообщение с новой картинкой.
+        return _FakeMessage(photo=[_FakePhoto("edited-file-id")])
 
     async def answer(self, text, reply_markup=None, **kw):
         self.calls.append(("answer", text))
@@ -421,7 +423,8 @@ class _FakeMessage:
 
 
 class _FakePhoto:
-    file_id = "cached-file-id"
+    def __init__(self, file_id: str = "cached-file-id"):
+        self.file_id = file_id
 
 
 async def test_screen_without_photo_edits_text() -> None:
@@ -450,6 +453,22 @@ async def test_screen_with_photo_edits_caption() -> None:
     same = _FakeMessage(photo=[_FakePhoto()])
     await ui.safe_edit(same, "привет", None, photo="/app/uploads/menu.jpg")
     assert same.calls == [("edit_caption", "привет")]
+
+
+async def test_photo_edit_does_not_cache_old_message_photo() -> None:
+    """После замены фото (QR → меню) в кэш должен попасть file_id меню,
+    а не старой картинки из message.photo, иначе бот показывает QR везде."""
+    from app import ui
+
+    ui.reset_photo_cache()
+    path = "/app/uploads/menu.jpg"
+    ui._file_ids[path] = "menu-file-id"
+    msg = _FakeMessage(photo=[_FakePhoto("qr-file-id")])
+
+    await ui.safe_edit(msg, "меню", None, photo=path)
+
+    assert ui._file_ids[path] == "edited-file-id"
+    ui.reset_photo_cache()
 
 
 async def test_text_message_is_replaced_when_photo_appears() -> None:
