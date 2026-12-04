@@ -121,8 +121,14 @@ async def _edit_as_photo(message, text, reply_markup, photo, **kwargs) -> None:
             caption=text,
             parse_mode=ParseMode.HTML,
         )
-        await message.edit_media(media, reply_markup=reply_markup)
-        _remember(photo, message)
+        updated = await message.edit_media(media, reply_markup=reply_markup)
+        # edit_media возвращает уже изменённое сообщение. У исходного объекта
+        # message.photo остаётся старым (например, QR-код), и запоминать его
+        # file_id нельзя — иначе все следующие экраны покажут чужую картинку.
+        if getattr(updated, "photo", None):
+            _remember(photo, updated)
+        else:
+            reset_photo_cache(photo)
         return
     # Текстовое сообщение картинкой не станет — заменяем его новым.
     await _delete(message)
