@@ -1,7 +1,22 @@
 # Секреты — никогда в репозиторий
 .env
+.env.*
+!.env.example
 *.pem
 *.key
+*.p12
+*.jks
+
+# SSH-ключи и служебные файлы
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+id_ecdsa
+id_ecdsa.*
+authorized_keys
+known_hosts
+*.pub
 
 # Python
 __pycache__/
