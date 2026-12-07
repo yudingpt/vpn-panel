@@ -1,0 +1,9 @@
+# Страница-редиректор для кнопки «Подключиться».
+# Вставить в server-блок с server_name вашего домена подписок,
+# ДО location /, иначе запрос уйдёт в subscription-page.
+location = /miniapp/redirect.html {
+    alias /srv/redirect/redirect.html;
+    default_type text/html;
+    charset utf-8;
+    add_header Cache-Control "no-store";
+}
